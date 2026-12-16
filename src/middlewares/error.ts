@@ -1,0 +1,20 @@
+import type { NextFunction, Request, Response } from "express";
+
+export class AppError extends Error {
+  constructor(public status: number, message: string) {
+    super(message);
+  }
+}
+
+export function notFound(req: Request, res: Response) {
+  res.status(404).json({ success: false, message: "Route পাওয়া যায়নি" });
+}
+
+export function errorHandler(error: unknown, req: Request, res: Response, next: NextFunction) {
+  console.error(error);
+  const isKnown = error instanceof AppError;
+  res.status(isKnown ? error.status : 500).json({
+    success: false,
+    message: isKnown ? error.message : "সার্ভারে সমস্যা হয়েছে",
+  });
+}
