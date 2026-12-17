@@ -11,6 +11,7 @@ import storeRoutes from "./routes/store.js";
 import productRoutes from "./routes/product.js";
 import orderRoutes from "./routes/order.js";
 import paymentRoutes from "./routes/payment.js";
+import statsRoutes from "./routes/stats.js";
 
 const app = express();
 
@@ -56,6 +57,7 @@ app.use("/api/stores", storeRoutes);
 app.use("/api/products", productRoutes);
 app.use("/api/orders", orderRoutes);
 app.use("/api/payments", paymentRoutes);
+app.use("/api/stats", statsRoutes);
 app.use(notFound);
 app.use(errorHandler);
 
