@@ -5,6 +5,7 @@ import { connectDB } from "./config/db.js";
 import { notFound, errorHandler } from "./middlewares/error.js";
 import { toNodeHandler } from "better-auth/node";
 import { auth } from "./lib/auth.js";
+import { requireAuth } from "./middlewares/auth.js";
 
 const app = express();
 
@@ -22,7 +23,22 @@ app.get("/api/health", async (req, res, next) => {
     res.json({ success: true, database: "connected" });
   } catch (error) {
     next(error);
+    app.get("/api/me", requireAuth(), (req, res) => {
+      res.json({ success: true, user: res.locals.user });
+    });
+
+    app.get("/api/admin-test", requireAuth("admin"), (req, res) => {
+      res.json({ success: true, message: "স্বাগতম Admin" });
+    });
   }
+});
+
+app.get("/api/me", requireAuth(), (req, res) => {
+  res.json({ success: true, user: res.locals.user });
+});
+
+app.get("/api/admin-test", requireAuth("admin"), (req, res) => {
+  res.json({ success: true, message: "স্বাগতম Admin" });
 });
 
 app.use(notFound);
