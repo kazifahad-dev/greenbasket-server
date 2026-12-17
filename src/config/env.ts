@@ -7,4 +7,6 @@ export const env = {
   serverUrl: process.env.BETTER_AUTH_URL || "http://localhost:5000",
   sslStoreId: process.env.SSL_STORE_ID || "",
   sslStorePassword: process.env.SSL_STORE_PASSWORD || "",
+  geminiApiKey: process.env.GEMINI_API_KEY || "",
+  geminiModel: process.env.GEMINI_MODEL || "gemini-3.8-flash",
 };
