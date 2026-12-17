@@ -80,4 +80,71 @@ router.post("/", requireAuth("customer"), async (req, res) => {
   res.status(201).json({ success: true, data: orders });
 });
 
+type Status = "Pending" | "Confirmed" | "Processing" | "Ready for Delivery" | "Out for Delivery" | "Delivered" | "Cancelled";
+const FLOW: Status[] = ["Pending", "Confirmed", "Processing", "Ready for Delivery", "Out for Delivery", "Delivered"];
+
+async function cancelOrder(filter: { _id: string; customerId?: string }, allowed: Status[]) {
+  await mongoose.connection.transaction(async (session) => {
+    const order = await Order.findOneAndUpdate(
+      { ...filter, status: { $in: allowed }, paymentStatus: "Unpaid" },
+      { status: "Cancelled" },
+      { session }
+    );
+    if (!order) throw new AppError(409, "এই অর্ডার এখন বাতিল করা যাবে না");
+
+    for (const item of order.items) {
+      await Product.updateOne({ _id: item.product }, { $inc: { stock: item.quantity } }, { session });
+    }
+  });
+}
+
+router.get("/my", requireAuth("customer"), async (req, res) => {
+  const orders = await Order.find({ customerId: res.locals.user.id })
+    .populate("store", "name")
+    .sort({ createdAt: -1 });
+  res.json({ success: true, data: orders });
+});
+
+router.patch("/:id/cancel", requireAuth("customer"), async (req, res) => {
+  await cancelOrder({ _id: String(req.params.id), customerId: res.locals.user.id }, ["Pending", "Confirmed"]);
+  res.json({ success: true, message: "অর্ডার বাতিল হয়েছে" });
+});
+
+router.get("/store", requireAuth("manager"), async (req, res) => {
+  const store = await Store.findOne({ managerId: res.locals.user.id });
+  if (!store) throw new AppError(404, "Store পাওয়া যায়নি");
+
+  const orders = await Order.find({ store: store._id }).sort({ createdAt: -1 });
+  res.json({ success: true, data: orders });
+});
+
+router.patch("/:id/status", requireAuth("manager"), async (req, res) => {
+  const status = req.body?.status;
+  const store = await Store.findOne({ managerId: res.locals.user.id });
+  if (!store) throw new AppError(404, "Store পাওয়া যায়নি");
+
+  const order = await Order.findOne({ _id: req.params.id, store: store._id });
+  if (!order) throw new AppError(404, "অর্ডার পাওয়া যায়নি");
+
+  if (status === "Cancelled") {
+    await cancelOrder({ _id: String(order._id) }, FLOW.slice(0, 4));
+    res.json({ success: true, message: "অর্ডার বাতিল হয়েছে" });
+    return;
+  }
+
+  if (order.status === "Cancelled" || FLOW.indexOf(status) <= FLOW.indexOf(order.status)) {
+    throw new AppError(400, "এই status দেওয়া যাবে না");
+  }
+  if (order.paymentMethod === "SSLCOMMERZ" && order.paymentStatus !== "Paid") {
+    throw new AppError(409, "পেমেন্ট এখনো হয়নি");
+  }
+
+  order.status = status;
+  if (status === "Delivered" && order.paymentMethod === "COD") {
+    order.paymentStatus = "Paid";
+    order.paidAt = new Date();
+  }
+  await order.save();
+  res.json({ success: true, data: order });
+});
 export default router;
