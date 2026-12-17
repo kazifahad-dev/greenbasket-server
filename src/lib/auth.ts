@@ -11,6 +11,12 @@ export const auth = betterAuth({
   database: mongodbAdapter(client.db()),
   trustedOrigins: [env.clientUrl],
   emailAndPassword: { enabled: true, minPasswordLength: 6 },
+  socialProviders: {
+    google: {
+      clientId: env.googleClientId,
+      clientSecret: env.googleClientSecret,
+    },
+  },
   user: {
     additionalFields: {
       role: { type: "string", defaultValue: "customer", input: true },
@@ -28,7 +34,9 @@ export const auth = betterAuth({
         }
         const role = ctx.body?.role;
         if (role && !allowedRoles.includes(role)) {
-          throw new APIError("BAD_REQUEST", { message: "এই role নেওয়া যাবে না" });
+          throw new APIError("BAD_REQUEST", {
+            message: "এই role নেওয়া যাবে না",
+          });
         }
       }
       if (ctx.path === "/update-user" && ctx.body?.role !== undefined) {
