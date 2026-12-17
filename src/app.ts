@@ -10,12 +10,14 @@ import categoryRoutes from "./routes/category.js";
 import storeRoutes from "./routes/store.js";
 import productRoutes from "./routes/product.js";
 import orderRoutes from "./routes/order.js";
+import paymentRoutes from "./routes/payment.js";
 
 const app = express();
 
 app.use(cors({ origin: env.clientUrl, credentials: true }));
 app.all("/api/auth/*splat", toNodeHandler(auth));
 app.use(express.json());
+app.use(express.urlencoded({ extended: false }));
 app.use(async (req, res, next) => {
   await connectDB();
   next();
@@ -53,6 +55,7 @@ app.use("/api/categories", categoryRoutes);
 app.use("/api/stores", storeRoutes);
 app.use("/api/products", productRoutes);
 app.use("/api/orders", orderRoutes);
+app.use("/api/payments", paymentRoutes);
 app.use(notFound);
 app.use(errorHandler);
 

@@ -83,7 +83,7 @@ router.post("/", requireAuth("customer"), async (req, res) => {
 type Status = "Pending" | "Confirmed" | "Processing" | "Ready for Delivery" | "Out for Delivery" | "Delivered" | "Cancelled";
 const FLOW: Status[] = ["Pending", "Confirmed", "Processing", "Ready for Delivery", "Out for Delivery", "Delivered"];
 
-async function cancelOrder(filter: { _id: string; customerId?: string }, allowed: Status[]) {
+export async function cancelOrder(filter: { _id: string; customerId?: string }, allowed: Status[]) {
   await mongoose.connection.transaction(async (session) => {
     const order = await Order.findOneAndUpdate(
       { ...filter, status: { $in: allowed }, paymentStatus: "Unpaid" },
