@@ -6,12 +6,17 @@ import { notFound, errorHandler } from "./middlewares/error.js";
 import { toNodeHandler } from "better-auth/node";
 import { auth } from "./lib/auth.js";
 import { requireAuth } from "./middlewares/auth.js";
+import categoryRoutes from "./routes/category.js";
 
 const app = express();
 
 app.use(cors({ origin: env.clientUrl, credentials: true }));
 app.all("/api/auth/*splat", toNodeHandler(auth));
 app.use(express.json());
+app.use(async (req, res, next) => {
+  await connectDB();
+  next();
+});
 
 app.get("/", (req, res) => {
   res.json({ success: true, message: "GreenBasket server চলছে" });
@@ -41,6 +46,7 @@ app.get("/api/admin-test", requireAuth("admin"), (req, res) => {
   res.json({ success: true, message: "স্বাগতম Admin" });
 });
 
+app.use("/api/categories", categoryRoutes);
 app.use(notFound);
 app.use(errorHandler);
 
