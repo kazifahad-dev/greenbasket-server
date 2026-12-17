@@ -7,6 +7,7 @@ import { toNodeHandler } from "better-auth/node";
 import { auth } from "./lib/auth.js";
 import { requireAuth } from "./middlewares/auth.js";
 import categoryRoutes from "./routes/category.js";
+import storeRoutes from "./routes/store.js";
 
 const app = express();
 
@@ -47,6 +48,7 @@ app.get("/api/admin-test", requireAuth("admin"), (req, res) => {
 });
 
 app.use("/api/categories", categoryRoutes);
+app.use("/api/stores", storeRoutes);
 app.use(notFound);
 app.use(errorHandler);
 
