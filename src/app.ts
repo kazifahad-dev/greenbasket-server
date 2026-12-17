@@ -8,6 +8,7 @@ import { auth } from "./lib/auth.js";
 import { requireAuth } from "./middlewares/auth.js";
 import categoryRoutes from "./routes/category.js";
 import storeRoutes from "./routes/store.js";
+import productRoutes from "./routes/product.js";
 
 const app = express();
 
@@ -49,6 +50,7 @@ app.get("/api/admin-test", requireAuth("admin"), (req, res) => {
 
 app.use("/api/categories", categoryRoutes);
 app.use("/api/stores", storeRoutes);
+app.use("/api/products", productRoutes);
 app.use(notFound);
 app.use(errorHandler);
 
