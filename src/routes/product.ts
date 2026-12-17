@@ -3,6 +3,7 @@ import Product from "../models/Product.js";
 import Store from "../models/Store.js";
 import { requireAuth } from "../middlewares/auth.js";
 import { AppError } from "../middlewares/error.js";
+import { isValidObjectId, Types } from "mongoose";
 
 const router = Router();
 const fields = ["name", "description", "image", "category", "unit", "price", "discountPrice", "stock"];
@@ -55,4 +56,72 @@ router.delete("/:id", requireAuth("manager"), async (req, res) => {
   res.json({ success: true, message: "পণ্য মোছা হয়েছে" });
 });
 
+const sortOptions: Record<string, Record<string, 1 | -1>> = {
+  newest: { createdAt: -1 },
+  price_low: { finalPrice: 1 },
+  price_high: { finalPrice: -1 },
+};
+
+router.get("/", async (req, res) => {
+  const { search, category, store, minPrice, maxPrice, inStock, offer, sort } =
+    req.query as Record<string, string | undefined>;
+
+  const page = Math.max(1, Math.floor(Number(req.query.page)) || 1);
+  const limit = Math.min(48, Math.max(1, Math.floor(Number(req.query.limit)) || 12));
+
+  const activeStores = await Store.find({ isActive: true }).distinct("_id");
+  const match: Record<string, unknown> = { store: { $in: activeStores } };
+
+  if (store && isValidObjectId(store)) {
+    match.store = { $in: activeStores.filter((id) => String(id) === store) };
+  }
+  if (category && isValidObjectId(category)) match.category = new Types.ObjectId(category);
+  if (search) {
+    match.name = { $regex: search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), $options: "i" };
+  }
+  if (inStock === "true") match.stock = { $gt: 0 };
+  if (offer === "true") match.discountPrice = { $ne: null };
+
+  const priceRange: Record<string, number> = {};
+  if (Number(minPrice) > 0) priceRange.$gte = Number(minPrice);
+  if (Number(maxPrice) > 0) priceRange.$lte = Number(maxPrice);
+
+  const [result] = await Product.aggregate([
+    { $match: match },
+    { $addFields: { finalPrice: { $ifNull: ["$discountPrice", "$price"] } } },
+    { $match: Object.keys(priceRange).length ? { finalPrice: priceRange } : {} },
+    {
+      $facet: {
+        items: [
+          { $sort: { ...(sortOptions[sort ?? ""] ?? sortOptions.newest), _id: 1 } },
+          { $skip: (page - 1) * limit },
+          { $limit: limit },
+        ],
+        count: [{ $count: "total" }],
+      },
+    },
+  ]);
+
+  const data = await Product.populate(result.items, [
+    { path: "category", select: "name" },
+    { path: "store", select: "name" },
+  ]);
+  const total: number = result.count[0]?.total ?? 0;
+
+  res.json({
+    success: true,
+    data,
+    pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
+  });
+});
+
+router.get("/:id", async (req, res) => {
+  const product = await Product.findById(req.params.id)
+    .populate("category", "name")
+    .populate("store", "name address isActive");
+  const store = product?.store as unknown as { isActive: boolean } | null | undefined;
+  if (!product || !store?.isActive) throw new AppError(404, "পণ্য পাওয়া যায়নি");
+
+  res.json({ success: true, data: product });
+});
 export default router;
