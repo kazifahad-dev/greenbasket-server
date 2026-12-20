@@ -9,6 +9,25 @@ import { AppError } from "../middlewares/error.js";
 const router = Router();
 const ai = new GoogleGenAI({ apiKey: env.geminiApiKey, apiVersion: "v1beta" });
 
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function generateWithRetry(
+  params: Parameters<typeof ai.models.generateContent>[0],
+) {
+  const maxAttempts = 3;
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await ai.models.generateContent(params);
+    } catch (error) {
+      const busy =
+        error instanceof ApiError &&
+        (error.status === 503 || error.status === 500);
+      if (!busy || attempt === maxAttempts) throw error;
+      await sleep(1000 * attempt);
+    }
+  }
+}
+
 type ChatMessage = { role: "user" | "model"; text: string };
 
 function isValidMessage(m: ChatMessage) {
@@ -22,7 +41,11 @@ function isValidMessage(m: ChatMessage) {
 
 router.post("/chat", requireAuth(), async (req, res) => {
   const messages: ChatMessage[] = req.body?.messages;
-  if (!Array.isArray(messages) || messages.length === 0 || !messages.every(isValidMessage)) {
+  if (
+    !Array.isArray(messages) ||
+    messages.length === 0 ||
+    !messages.every(isValidMessage)
+  ) {
     throw new AppError(400, "প্রশ্ন লিখুন (সর্বোচ্চ ১০০০ অক্ষর)");
   }
 
@@ -52,9 +75,11 @@ Catalogue: ${JSON.stringify(catalogue)}`;
 
   let text: string;
   try {
-    const response = await ai.models.generateContent({
+    const response = await generateWithRetry({
       model: env.geminiModel,
-      contents: messages.slice(-10).map((m) => ({ role: m.role, parts: [{ text: m.text }] })),
+      contents: messages
+        .slice(-10)
+        .map((m) => ({ role: m.role, parts: [{ text: m.text }] })),
       config: {
         systemInstruction,
         responseMimeType: "application/json",
@@ -71,8 +96,11 @@ Catalogue: ${JSON.stringify(catalogue)}`;
     text = response.text ?? "";
   } catch (error) {
     console.error(error);
-    if (error instanceof ApiError && error.status === 429) {
-      throw new AppError(429, "AI-এর ব্যবহারসীমা শেষ, একটু পরে চেষ্টা করুন");
+    if (error instanceof ApiError && error.status === 503) {
+      throw new AppError(
+        503,
+        "AI এখন খুব ব্যস্ত, কিছুক্ষণ পরে আবার চেষ্টা করুন",
+      );
     }
     throw new AppError(502, "AI এখন উত্তর দিতে পারছে না");
   }
@@ -85,11 +113,17 @@ Catalogue: ${JSON.stringify(catalogue)}`;
   }
 
   const ids = new Set(result.productIds ?? []);
-  const suggested = catalogue.filter((p) => ids.has(p.id) && p.available).slice(0, 6);
-  const cards = await Product.find({ _id: { $in: suggested.map((p) => p.id) } })
-    .select("name image unit price discountPrice stock");
+  const suggested = catalogue
+    .filter((p) => ids.has(p.id) && p.available)
+    .slice(0, 6);
+  const cards = await Product.find({
+    _id: { $in: suggested.map((p) => p.id) },
+  }).select("name image unit price discountPrice stock");
 
-  res.json({ success: true, data: { reply: result.reply ?? "", products: cards } });
+  res.json({
+    success: true,
+    data: { reply: result.reply ?? "", products: cards },
+  });
 });
 
 export default router;
