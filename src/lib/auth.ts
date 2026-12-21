@@ -29,18 +29,18 @@ export const auth = betterAuth({
         const password: string = ctx.body?.password ?? "";
         if (!/[A-Z]/.test(password) || !/[a-z]/.test(password)) {
           throw new APIError("BAD_REQUEST", {
-            message: "Password-এ অন্তত একটি বড় ও একটি ছোট হাতের অক্ষর লাগবে",
+            message: "At least one small letter and capital letter ",
           });
         }
         const role = ctx.body?.role;
         if (role && !allowedRoles.includes(role)) {
           throw new APIError("BAD_REQUEST", {
-            message: "এই role নেওয়া যাবে না",
+            message: "This role can't be taken",
           });
         }
       }
       if (ctx.path === "/update-user" && ctx.body?.role !== undefined) {
-        throw new APIError("FORBIDDEN", { message: "role বদলানো যাবে না" });
+        throw new APIError("FORBIDDEN", { message: "This role can't be taken" });
       }
     }),
   },

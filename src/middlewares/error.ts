@@ -7,18 +7,18 @@ export class AppError extends Error {
 }
 
 export function notFound(req: Request, res: Response) {
-  res.status(404).json({ success: false, message: "Route পাওয়া যায়নি" });
+  res.status(404).json({ success: false, message: "Route not found" });
 }
 
 export function errorHandler(error: unknown, req: Request, res: Response, next: NextFunction) {
   console.error(error);
     if (error instanceof mongoose.Error.ValidationError || error instanceof mongoose.Error.CastError) {
-    res.status(400).json({ success: false, message: "তথ্য সঠিক নয়: " + error.message });
+    res.status(400).json({ success: false, message: "Information Incorrect : " + error.message });
     return;
   }
   const isKnown = error instanceof AppError;
   res.status(isKnown ? error.status : 500).json({
     success: false,
-    message: isKnown ? error.message : "সার্ভারে সমস্যা হয়েছে",
+    message: isKnown ? error.message : "Got problem in server",
   });
 }

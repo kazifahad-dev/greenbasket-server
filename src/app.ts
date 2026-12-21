@@ -27,7 +27,7 @@ app.use(async (req, res, next) => {
 });
 
 app.get("/", (req, res) => {
-  res.json({ success: true, message: "GreenBasket server চলছে" });
+  res.json({ success: true, message: "GreenBasket server is running" });
 });
 
 app.get("/api/health", async (req, res, next) => {
@@ -41,7 +41,7 @@ app.get("/api/health", async (req, res, next) => {
     });
 
     app.get("/api/admin-test", requireAuth("admin"), (req, res) => {
-      res.json({ success: true, message: "স্বাগতম Admin" });
+      res.json({ success: true, message: "Welcome Admin" });
     });
   }
 });
@@ -51,7 +51,7 @@ app.get("/api/me", requireAuth(), (req, res) => {
 });
 
 app.get("/api/admin-test", requireAuth("admin"), (req, res) => {
-  res.json({ success: true, message: "স্বাগতম Admin" });
+  res.json({ success: true, message: "Welcome Admin" });
 });
 
 app.use("/api/categories", categoryRoutes);

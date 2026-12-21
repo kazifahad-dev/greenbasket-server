@@ -16,7 +16,7 @@ const productSchema = new mongoose.Schema(
         validator(this: { price: number }, value: number | null) {
           return value == null || value < this.price;
         },
-        message: "ছাড়ের দাম মূল দামের চেয়ে কম হতে হবে",
+        message: "Discount price must be lower than regular price",
       },
     },
     stock: { type: Number, required: true, min: 0 },

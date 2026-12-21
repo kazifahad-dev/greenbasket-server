@@ -11,12 +11,12 @@ export function requireAuth(...roles: Role[]) {
       headers: fromNodeHeaders(req.headers),
     });
 
-    if (!session) throw new AppError(401, "আগে লগইন করুন");
+    if (!session) throw new AppError(401, "Please Login");
 
     const { user } = session;
-    if (user.isActive === false) throw new AppError(403, "আপনার অ্যাকাউন্ট বন্ধ আছে");
+    if (user.isActive === false) throw new AppError(403, "Your account is closed");
     if (roles.length > 0 && !roles.includes(user.role as Role)) {
-      throw new AppError(403, "আপনার এই কাজের অনুমতি নেই");
+      throw new AppError(403, "You don't have permission for this work");
     }
 
     res.locals.user = user;
