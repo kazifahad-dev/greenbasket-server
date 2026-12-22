@@ -4,7 +4,13 @@ import { mongodbAdapter } from "@better-auth/mongo-adapter";
 import { MongoClient } from "mongodb";
 import { env } from "../config/env.js";
 
-const client = new MongoClient(env.mongoUri as string);
+const client = new MongoClient(env.mongoUri as string, {
+  serverSelectionTimeoutMS: 15000, 
+  maxPoolSize: 5,
+});
+
+
+await client.connect();
 const allowedRoles = ["customer", "manager"];
 
 export const auth = betterAuth({
