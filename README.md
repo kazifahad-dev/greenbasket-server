@@ -84,6 +84,10 @@ Copy `.env.example` to `.env` and fill in the values. Names only are committed, 
 | `GEMINI_MODEL` | Gemini model name |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google OAuth credentials |
 
+- **AI assistant:** Gemini (`@google/genai`) with a system prompt built from live in-stock products, JSON-structured replies, retry and usage-limit handling
+| `nodemailer` | Password reset email |
+| `SMTP_USER`, `SMTP_PASS` | Gmail address and App Password for reset emails |
+
 ## 🚀 Run locally
 
 ```bash
