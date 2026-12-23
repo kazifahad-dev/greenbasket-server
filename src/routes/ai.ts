@@ -96,6 +96,9 @@ Catalogue: ${JSON.stringify(catalogue)}`;
     text = response.text ?? "";
   } catch (error) {
     console.error(error);
+    if (error instanceof ApiError && error.status === 429) {
+      throw new AppError(429, "AI-এর ব্যবহার সীমা শেষ হয়েছে, কিছুক্ষণ পরে আবার চেষ্টা করুন");
+    }
     if (error instanceof ApiError && error.status === 503) {
       throw new AppError(
         503,
