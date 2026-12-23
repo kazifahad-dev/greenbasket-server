@@ -24,7 +24,7 @@ The server is the single source of truth for the marketplace. It authenticates u
 - **Orders:** MongoDB transaction creates one order per store, reduces stock atomically and fixes a delivery charge of ৳60 per store order; prices are read from the database, never from the client
 - **Payments:** SSLCommerz sandbox with transaction validation (status, transaction id, currency, amount), IPN endpoint, fail and cancel handling, plus Cash on Delivery
 - **Dashboards:** aggregation pipelines for admin, manager and customer statistics, including orders by status and monthly sales
-- **AI assistant:** Gemini (`@google/genai`) with a system prompt built from live in-stock products, JSON-structured replies, timeout and retry handling
+- **AI assistant:** Gemini (`@google/genai`) with a system prompt built from live in-stock products, JSON-structured replies, retry and usage-limit handling
 - **Errors:** central error handler and 404 handler; validation and cast errors return clean 400 responses
 
 ## 🧩 API overview
@@ -64,6 +64,7 @@ The server is the single source of truth for the marketplace. It authenticates u
 | `mongodb` | Native driver used by Better Auth |
 | `better-auth`, `@better-auth/mongo-adapter` | Authentication, sessions, Google login |
 | `@google/genai` | Gemini AI client |
+| `nodemailer` | Password reset email |
 | `cors` | Cross-origin control |
 | `dotenv` | Environment variables for local development |
 | `typescript`, `tsx`, `@types/*` | TypeScript build and dev runner |
@@ -80,13 +81,11 @@ Copy `.env.example` to `.env` and fill in the values. Names only are committed, 
 | `BETTER_AUTH_URL` | Public URL of the website users visit (the client URL in production) |
 | `CLIENT_URL` | Client URL, used for trusted origins and payment redirects |
 | `SSL_STORE_ID`, `SSL_STORE_PASSWORD` | SSLCommerz sandbox credentials |
+| `SMTP_USER`, `SMTP_PASS` | Gmail address and App Password for reset emails |
 | `GEMINI_API_KEY` | Google AI Studio key |
 | `GEMINI_MODEL` | Gemini model name |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google OAuth credentials |
 
-- **AI assistant:** Gemini (`@google/genai`) with a system prompt built from live in-stock products, JSON-structured replies, retry and usage-limit handling
-| `nodemailer` | Password reset email |
-| `SMTP_USER`, `SMTP_PASS` | Gmail address and App Password for reset emails |
 
 ## 🚀 Run locally
 
