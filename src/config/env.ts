@@ -8,7 +8,9 @@ export const env = {
   sslStoreId: process.env.SSL_STORE_ID || "",
   sslStorePassword: process.env.SSL_STORE_PASSWORD || "",
   geminiApiKey: process.env.GEMINI_API_KEY || "",
-  geminiModel: process.env.GEMINI_MODEL || "gemini-3.8-flash",
   googleClientId: process.env.GOOGLE_CLIENT_ID || "",
   googleClientSecret: process.env.GOOGLE_CLIENT_SECRET || "",
+  smtpUser: process.env.SMTP_USER || "",
+  smtpPass: process.env.SMTP_PASS || "",
+  geminiModel: process.env.GEMINI_MODEL || "gemini-3.8-flash",
 };
