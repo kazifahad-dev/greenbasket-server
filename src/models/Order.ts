@@ -28,6 +28,7 @@ const orderSchema = new mongoose.Schema(
     paymentMethod: { type: String, enum: ["COD", "SSLCOMMERZ"], required: true },
     paymentStatus: { type: String, enum: ["Unpaid", "Paid"], default: "Unpaid" },
     transactionId: { type: String },
+    transactionIds: { type: [String], default: [] }, // সব payment চেষ্টার ID
     paidAt: { type: Date },
     status: {
       type: String,

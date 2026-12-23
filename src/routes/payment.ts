@@ -20,9 +20,8 @@ router.post("/init", requireAuth("customer"), async (req, res) => {
     paymentMethod: "SSLCOMMERZ",
     paymentStatus: "Unpaid",
     status: "Pending",
-    transactionId: null,
   });
-  if (orders.length !== orderIds.length) throw new AppError(409, "এই অর্ডারের পেমেন্ট শুরু করা যাবে না");
+  if (orders.length !== orderIds.length) throw new AppError(409, "Can't start payment in this order");
 
   const transactionId = "TXN-" + randomUUID();
   const total = orders.reduce((sum, order) => sum + order.total, 0);
@@ -60,11 +59,24 @@ router.post("/init", requireAuth("customer"), async (req, res) => {
     throw new AppError(502, "পেমেন্ট শুরু করা যায়নি");
   }
 
-  await Order.updateMany({ _id: { $in: orderIds } }, { transactionId });
+  
+  await Order.bulkWrite(
+    orders.map((order) => ({
+      updateOne: {
+        filter: { _id: order._id },
+        update: {
+          $set: { transactionId },
+          $addToSet: {
+            transactionIds: { $each: [order.transactionId, transactionId].filter((id): id is string => !!id) },
+          },
+        },
+      },
+    }))
+  );
   res.json({ success: true, url: data.GatewayPageURL });
 });
 
-// SSLCommerz-কে জিজ্ঞেস করে নিশ্চিত হওয়া যে টাকা সত্যিই এসেছে
+
 async function confirmPayment(transactionId: unknown, valId: unknown) {
   if (typeof transactionId !== "string" || typeof valId !== "string") return false;
 
@@ -82,7 +94,8 @@ async function confirmPayment(transactionId: unknown, valId: unknown) {
     currency_type?: string;
   };
 
-  const orders = await Order.find({ transactionId, status: { $ne: "Cancelled" } });
+  const match = { $or: [{ transactionIds: transactionId }, { transactionId }] };
+  const orders = await Order.find({ ...match, status: { $ne: "Cancelled" } });
   const total = orders.reduce((sum, order) => sum + order.total, 0);
   const valid =
     (data.status === "VALID" || data.status === "VALIDATED") &&
@@ -93,8 +106,8 @@ async function confirmPayment(transactionId: unknown, valId: unknown) {
 
   if (valid) {
     await Order.updateMany(
-      { transactionId, paymentStatus: "Unpaid", status: { $ne: "Cancelled" } },
-      { paymentStatus: "Paid", paidAt: new Date() }
+      { ...match, paymentStatus: "Unpaid", status: { $ne: "Cancelled" } },
+      { transactionId, paymentStatus: "Paid", paidAt: new Date() }
     );
   }
   return valid;
